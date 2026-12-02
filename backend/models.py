@@ -22,6 +22,8 @@ class Unit(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True)
     installation_code = Column(String, unique=True, index=True)
+    # Número novo da UC (REN ANEEL 1.095/2024), usado nas faturas a partir de NOV/2025
+    new_installation_code = Column(String, unique=True, index=True, nullable=True)
     
     bills = relationship("Bill", back_populates="unit")
 
@@ -100,6 +102,7 @@ BILL_DEMAND_FIELDS = [
 class UnitCreate(BaseModel):
     name: str
     installation_code: str
+    new_installation_code: Optional[str] = None
 
 class AiCompareRequest(BaseModel):
     file_path: Optional[str] = None

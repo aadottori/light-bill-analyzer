@@ -192,7 +192,7 @@ export default function App() {
           file_path: data._file_path,
           original_file_name: data.original_file_name,
           api_key: geminiKey !== "configured-on-server" ? geminiKey : null,
-          model_name: "gemini-2.5-flash",
+          model_name: "gemini-flash-latest",
         }),
       });
       const json = await res.json();

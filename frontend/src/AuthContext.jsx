@@ -1,6 +1,7 @@
 import { createContext, useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API_URL from './config';
+import { useToast } from './components';
 
 const AuthContext = createContext();
 
@@ -8,6 +9,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const notify = useToast();
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -19,6 +21,26 @@ export function AuthProvider({ children }) {
     }
     setLoading(false);
   }, []);
+
+  // Sessão expirada ou token inválido (ex.: troca da JWT_SECRET_KEY no servidor):
+  // qualquer 401 numa chamada autenticada encerra a sessão e volta ao login.
+  useEffect(() => {
+    const originalFetch = window.fetch;
+    window.fetch = async (input, init) => {
+      const res = await originalFetch(input, init);
+      const sentToken = init?.headers && (init.headers.Authorization || init.headers.authorization);
+      if (res.status === 401 && sentToken && localStorage.getItem("token")) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("role");
+        localStorage.removeItem("username");
+        setUser(null);
+        notify("Sua sessão expirou. Entre novamente.", "error");
+        navigate("/login");
+      }
+      return res;
+    };
+    return () => { window.fetch = originalFetch; };
+  }, [navigate, notify]);
 
   const login = async (username, password) => {
     try {

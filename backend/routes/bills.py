@@ -45,6 +45,12 @@ def demand_fields_out(bill: Bill) -> dict:
         out[field] = f"{float(val):.2f}".replace(".", ",") if val is not None else None
     return out
 
+def find_unit(db: Session, code: str):
+    """Unidade pelo código de instalação antigo ou pelo número novo da UC."""
+    return db.query(Unit).filter(
+        (Unit.installation_code == code) | (Unit.new_installation_code == code)
+    ).first()
+
 def db_parse_date(val: str):
     if not val:
         return None
@@ -123,7 +129,7 @@ async def check_bill(installation_code: str, reference_month: str, db: Session =
 async def save_bill(bill_in: BillCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_admin_user)):
     unit_id = bill_in.unit_id
     if unit_id is None and bill_in.installation_code:
-        unit = db.query(Unit).filter(Unit.installation_code == bill_in.installation_code).first()
+        unit = find_unit(db, bill_in.installation_code)
         if unit:
             unit_id = unit.id
 
@@ -170,7 +176,7 @@ async def update_bill(bill_id: int, bill_in: BillCreate, db: Session = Depends(g
 
     unit_id = bill_in.unit_id
     if unit_id is None and bill_in.installation_code:
-        unit = db.query(Unit).filter(Unit.installation_code == bill_in.installation_code).first()
+        unit = find_unit(db, bill_in.installation_code)
         if unit:
             unit_id = unit.id
     db_bill.unit_id = unit_id
@@ -430,7 +436,7 @@ async def get_ai_config(current_user: User = Depends(get_current_user)):
         "success": True,
         "has_key": bool(key),
         "masked_key": masked,
-        "default_model": "gemini-2.5-flash"
+        "default_model": "gemini-flash-latest"
     }
 
 @router.post("/ai/config")
